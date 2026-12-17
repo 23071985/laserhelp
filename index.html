@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LaserHelp" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230d1117'/%3E%3Cpath d='M20 75 L50 25 L80 75' stroke='%23f97316' stroke-width='8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='50' cy='55' r='8' fill='%2322c55e'/%3E%3C/svg%3E" />
+  <title>Laser Help — SF3015H</title>
+  <style>
+    :root {
+      --bg: #0d1117; --card: #161b22; --card2: #1f2630; --border: #30363d;
+      --text: #e6edf3; --muted: #8b949e; --accent: #f97316; --accent2: #22c55e;
+      --warn: #f59e0b; --danger: #ef4444; --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(13,17,23,.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+    }
+    .brand h1 { font-size: 16px; margin: 0; letter-spacing: .2px; }
+    .brand span { font-size: 11px; color: var(--muted); }
+    button, select, input {
+      font: inherit; color: var(--text); background: var(--card2);
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+    }
+    button { cursor: pointer; }
+    button:active { transform: scale(.98); }
+    main { padding: 12px 12px 20px; max-width: 720px; margin: 0 auto; }
+    .banner { border-radius: var(--radius); padding: 12px; font-size: 13px; margin-bottom: 12px; line-height: 1.4; }
+    .banner.warn { border: 1px solid #7c5a12; background: #2a1a08; color: #fde68a; }
+    .banner.info { border: 1px solid #1f4d36; background: #0f1f17; color: #bbf7d0; }
+    .machine-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; margin-bottom: 12px;
+    }
+    .machine-card summary {
+      cursor: pointer; font-weight: 600; font-size: 14px; list-style: none;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .machine-grid {
+      margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr;
+      gap: 6px 10px; font-size: 12px;
+    }
+    .machine-grid b { color: var(--muted); font-weight: 500; display: block; }
+    .lens-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .seg { display: flex; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .seg button { border: 0; border-radius: 0; padding: 8px 14px; background: transparent; }
+    .seg button.active { background: var(--accent); color: #111; font-weight: 700; }
+    .filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .chip {
+      white-space: nowrap; background: var(--card); border: 1px solid var(--border);
+      border-radius: 999px; padding: 7px 12px; font-size: 13px;
+    }
+    .chip.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
+    .toolbar { display: flex; gap: 8px; }
+    .toolbar input { flex: 1; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; margin-bottom: 10px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 10px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .badge.thick { background: #312e81; color: #c7d2fe; }
+    .badge.ms { background: #3f2d1f; color: #fdba74; }
+    .badge.ss { background: #1e3a5f; color: #93c5fd; }
+    .badge.air { background: #143325; color: #86efac; }
+    .badge.power { background: #3b1d1d; color: #fca5a5; }
+    .badge.sys { background: #1f2937; color: #93c5fd; }
+    .badge.sev-critical { background: #5c1a1a; color: #fca5a5; }
+    .badge.sev-warn { background: #5c4a12; color: #fde68a; }
+    .badge.sev-info { background: #1e3a5f; color: #93c5fd; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .metric { background: var(--card2); border-radius: 10px; padding: 8px; }
+    .metric .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+    .metric .v { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .metric .v small { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .note { margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.35; }
+    .card-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .card-actions button { flex: 1; font-size: 12px; padding: 7px; }
+    .danger { color: #fca5a5; border-color: #5c2020; }
+    .fab-row { display: flex; gap: 8px; margin: 14px 0; }
+    .fab-row button { flex: 1; padding: 10px; font-weight: 700; }
+    .primary { background: var(--accent); border-color: var(--accent); color: #111; }
+    dialog {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; width: min(92vw, 420px);
+    }
+    dialog::backdrop { background: rgba(0,0,0,.65); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+    .form-grid label { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .form-grid input, .form-grid select { width: 100%; }
+    .footer-note { text-align: center; font-size: 11px; color: var(--muted); margin-top: 18px; line-height: 1.4; }
+    .empty { text-align: center; color: var(--muted); padding: 24px 10px; }
+    .error-cause { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+    .error-action { font-size: 13px; margin-top: 8px; padding: 8px; background: #0f1f17; border-radius: 8px; border-left: 3px solid var(--accent2); line-height: 1.4; }
+    .todo-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 6px;
+    }
+    .todo-item input[type="checkbox"] {
+      width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--accent2);
+    }
+    .todo-item.done { opacity: .55; }
+    .todo-item.done .todo-text { text-decoration: line-through; }
+    .todo-text { font-size: 13px; line-height: 1.4; }
+    .todo-section { margin-bottom: 16px; }
+    .todo-section h3 { font-size: 13px; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; letter-spacing: .5px; }
+    nav.bottom {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+      background: rgba(13,17,23,.95); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: flex; padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+    nav.bottom button {
+      flex: 1; background: transparent; border: 0; border-radius: 10px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 6px 4px; font-size: 10px; color: var(--muted); font-weight: 600;
+    }
+    nav.bottom button .icon { font-size: 18px; line-height: 1; }
+    nav.bottom button.active { color: var(--accent); background: #1c1a14; }
+    .sp-params {
+      background: var(--card2); border-radius: 10px; padding: 10px; margin-top: 10px;
+      font-size: 12px; line-height: 1.5;
+    }
+    .sp-params b { color: var(--accent); }
+    .sp-chart { background: var(--bg); border-radius: 10px; padding: 8px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Laser Help</h1>
+      <span>SENFENG SF3015H · Raycus 6 кВт · SF3015H</span>
+    </div>
+  </header>
+
+  <main id="view"></main>
+
+  <nav class="bottom">
+    <button data-tab="presets" class="active">
+      <span class="icon">⚙</span><span>Режимы</span>
+    </button>
+    <button data-tab="errors">
+      <span class="icon">⚠</span><span>Ошибки</span>
+    </button>
+    <button data-tab="todo">
+      <span class="icon">✓</span><span>ТО</span>
+    </button>
+  </nav>
+
+  <dialog id="presetDialog">
+    <h3 style="margin:0 0 8px" id="dialogTitle">Новый режим</h3>
+    <form method="dialog" id="presetForm">
+      <div class="form-grid">
+        <label>Материал
+          <select name="material">
+            <option value="MS">MS (углеродистая)</option>
+            <option value="SS">SS (нержавеющая)</option>
+          </select>
+        </label>
+        <label>Толщина, мм
+          <input name="thickness" type="number" step="0.01" min="0.1" value="3" required />
+        </label>
+        <label>Мощность, кВт
+          <input name="powerKw" type="number" step="0.1" min="0.5" max="6" value="3.5" required />
+        </label>
+        <label>Скорость, м/мин (мин)
+          <input name="speedMin" type="number" step="0.1" min="0.1" value="10" required />
+        </label>
+        <label>Скорость, м/мин (макс)
+          <input name="speedMax" type="number" step="0.1" min="0.1" value="12" required />
+        </label>
+        <label>Давление, бар
+          <input name="pressure" type="number" step="0.5" min="1" max="25" value="14" required />
+        </label>
+        <label>Фокус F150, мм
+          <input name="focus150" type="number" step="0.1" value="-1.5" required />
+        </label>
+        <label>Фокус F200, мм
+          <input name="focus200" type="number" step="0.1" value="-2.0" required />
+        </label>
+        <label>Сопло, мм
+          <input name="nozzle" type="number" step="0.1" value="2.0" required />
+        </label>
+        <label>Высота реза, мм
+          <input name="height" type="number" step="0.1" value="0.5" required />
+        </label>
+      </div>
+      <label style="font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px">
+        Заметка
+        <input name="note" type="text" placeholder="Например: проверено на листе 3 мм" />
+      </label>
+      <div class="card-actions" style="margin-top:12px">
+        <button type="button" id="cancelDialog">Отмена</button>
+        <button type="submit" class="primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const MACHINE = {
+      model: "SENFENG SF3015H", laser: "Raycus 6 кВт", head: "RayTools BM06K",
+      pnex: "BM06K0631U", sn: "1069063",
+      chiller: "Hanli 6000 BCS 100", cnc: "CypCutE / FSCUT",
+      lensByPnex: "F200"
+    };
+
+    const DEFAULT_PRESETS = [
+      { id:"ms-045", material:"MS", thickness:0.45, gas:"air", powerKw:1.6, speedMin:35, speedMax:45, pressure:13, focus150:0, focus200:0.3, nozzle:1.5, height:1.0, note:"Тонкий лист; следить за прожигом." },
+      { id:"ms-1", material:"MS", thickness:1.0, gas:"air", powerKw:2.0, speedMin:25, speedMax:35, pressure:12, focus150:-0.3, focus200:0, nozzle:1.5, height:1.0, note:"" },
+      { id:"ms-2", material:"MS", thickness:2.0, gas:"air", powerKw:2.8, speedMin:16, speedMax:20, pressure:12, focus150:-1.0, focus200:-0.7, nozzle:2.0, height:0.6, note:"" },
+      { id:"ms-3", material:"MS", thickness:3.0, gas:"air", powerKw:3.5, speedMin:10, speedMax:12, pressure:14, focus150:-1.5, focus200:-1.2, nozzle:2.0, height:0.5, note:"" },
+      { id:"ms-4", material:"MS", thickness:4.0, gas:"air", powerKw:4.0, speedMin:6.5, speedMax:7.5, pressure:15, focus150:-2.0, focus200:-1.7, nozzle:2.0, height:0.5, note:"" },
+      { id:"ms-5", material:"MS", thickness:5.0, gas:"air", powerKw:4.8, speedMin:4.5, speedMax:5.5, pressure:16, focus150:-2.5, focus200:-2.2, nozzle:3.0, height:0.5, note:"" },
+      { id:"ms-6", material:"MS", thickness:6.0, gas:"air", powerKw:5.4, speedMin:3.8, speedMax:4.3, pressure:16, focus150:-3.0, focus200:-2.7, nozzle:3.0, height:0.5, note:"Ограничение мощности < 6 кВт." },
+      { id:"ms-8", material:"MS", thickness:8.0, gas:"air", powerKw:6.0, speedMin:2.0, speedMax:2.3, pressure:17, focus150:-3.8, focus200:-3.5, nozzle:3.5, height:0.5, note:"Допустимо до 6 кВт (100%)." },
+      { id:"ss-045", material:"SS", thickness:0.45, gas:"air", powerKw:1.6, speedMin:45, speedMax:55, pressure:13, focus150:0, focus200:0.3, nozzle:1.5, height:1.0, note:"" },
+      { id:"ss-1", material:"SS", thickness:1.0, gas:"air", powerKw:2.1, speedMin:40, speedMax:50, pressure:14, focus150:-0.2, focus200:0.1, nozzle:1.5, height:1.0, note:"" },
+      { id:"ss-2", material:"SS", thickness:2.0, gas:"air", powerKw:3.0, speedMin:20, speedMax:25, pressure:13, focus150:-1.0, focus200:-0.7, nozzle:2.0, height:0.6, note:"" },
+      { id:"ss-3", material:"SS", thickness:3.0, gas:"air", powerKw:3.5, speedMin:12, speedMax:15, pressure:14, focus150:-1.5, focus200:-1.2, nozzle:2.5, height:0.5, note:"" },
+      { id:"ss-4", material:"SS", thickness:4.0, gas:"air", powerKw:4.2, speedMin:8, speedMax:10, pressure:14, focus150:-2.0, focus200:-1.7, nozzle:2.5, height:0.5, note:"" },
+      { id:"ss-5", material:"SS", thickness:5.0, gas:"air", powerKw:5.0, speedMin:6, speedMax:7, pressure:15, focus150:-2.5, focus200:-2.2, nozzle:3.0, height:0.5, note:"" },
+      { id:"ss-6", material:"SS", thickness:6.0, gas:"air", powerKw:5.5, speedMin:4.0, speedMax:4.5, pressure:15, focus150:-3.0, focus200:-2.7, nozzle:3.0, height:0.5, note:"Ограничение мощности < 6 кВт." },
+      { id:"ss-8", material:"SS", thickness:8.0, gas:"air", powerKw:6.0, speedMin:3.0, speedMax:3.3, pressure:16, focus150:-4.0, focus200:-3.7, nozzle:3.0, height:0.5, note:"Допустимо до 6 кВт (100%)." }
+    ];
+
+    // Кривые для малых деталей (≤ 10×10 мм) — скорость/мощность и скорость/частота
+    // powerCurve: [speedPct, powerPct], freqCurve: [speedPct, freqHz]
+    const SMALL_PARTS = [
+      { id:"ms-045", material:"MS", thickness:0.45,
+        smallCircleSize:2.0, smallCircleSpeedPct:35, cornerSlowdownPct:25,
+        powerCurve:[[0,35],[25,50],[50,68],[75,86],[100,100]],
+        freqCurve:[[0,3500],[25,4000],[50,4500],[75,5000],[100,5000]],
+        note:"Тонкий лист: главное — не перегреть. На углах снимаем мощность, снижаем частоту." },
+      { id:"ms-1", material:"MS", thickness:1.0,
+        smallCircleSize:3.0, smallCircleSpeedPct:40, cornerSlowdownPct:30,
+        powerCurve:[[0,40],[25,55],[50,70],[75,85],[100,100]],
+        freqCurve:[[0,3500],[25,4000],[50,4500],[75,5000],[100,5000]],
+        note:"Стандарт для 1 мм. Малый круг <3 мм → скорость 40%." },
+      { id:"ms-2", material:"MS", thickness:2.0,
+        smallCircleSize:4.0, smallCircleSpeedPct:45, cornerSlowdownPct:35,
+        powerCurve:[[0,45],[25,60],[50,75],[75,90],[100,100]],
+        freqCurve:[[0,3800],[25,4200],[50,4600],[75,4900],[100,5000]],
+        note:"Углы 35% — против грата." },
+      { id:"ms-3", material:"MS", thickness:3.0,
+        smallCircleSize:5.0, smallCircleSpeedPct:50, cornerSlowdownPct:40,
+        powerCurve:[[0,55],[25,68],[50,82],[75,93],[100,100]],
+        freqCurve:[[0,4000],[25,4400],[50,4700],[75,4900],[100,5000]],
+        note:"При 10×10 мм действует правило малого круга." },
+      { id:"ms-4", material:"MS", thickness:4.0,
+        smallCircleSize:6.0, smallCircleSpeedPct:55, cornerSlowdownPct:40,
+        powerCurve:[[0,60],[25,72],[50,85],[75,95],[100,100]],
+        freqCurve:[[0,4200],[25,4500],[50,4800],[75,5000],[100,5000]],
+        note:"Замедление на углах 40% — стабильная кромка." },
+      { id:"ms-5", material:"MS", thickness:5.0,
+        smallCircleSize:7.0, smallCircleSpeedPct:60, cornerSlowdownPct:35,
+        powerCurve:[[0,65],[25,78],[50,88],[75,96],[100,100]],
+        freqCurve:[[0,4300],[25,4600],[50,4800],[75,5000],[100,5000]],
+        note:"При 10×10 мм можно резать без потери качества." },
+      { id:"ms-6", material:"MS", thickness:6.0,
+        smallCircleSize:8.0, smallCircleSpeedPct:65, cornerSlowdownPct:30,
+        powerCurve:[[0,70],[25,82],[50,91],[75,97],[100,100]],
+        freqCurve:[[0,4400],[25,4700],[50,4900],[75,5000],[100,5000]],
+        note:"Мощность ограничена <6 кВт на больших участках." },
+      { id:"ms-8", material:"MS", thickness:8.0,
+        smallCircleSize:10.0, smallCircleSpeedPct:70, cornerSlowdownPct:25,
+        powerCurve:[[0,78],[25,86],[50,94],[75,99],[100,100]],
+        freqCurve:[[0,4500],[25,4800],[50,5000],[75,5000],[100,5000]],
+        note:"8 мм: малый круг 10 мм — граница применимости." },
+
+      { id:"ss-045", material:"SS", thickness:0.45,
+        smallCircleSize:2.0, smallCircleSpeedPct:35, cornerSlowdownPct:25,
+        powerCurve:[[0,35],[25,50],[50,70],[75,88],[100,100]],
+        freqCurve:[[0,3800],[25,4200],[50,4600],[75,5000],[100,5000]],
+        note:"Нержавейка 0,45: важно не прожигать." },
+      { id:"ss-1", material:"SS", thickness:1.0,
+        smallCircleSize:3.0, smallCircleSpeedPct:40, cornerSlowdownPct:30,
+        powerCurve:[[0,40],[25,55],[50,75],[75,90],[100,100]],
+        freqCurve:[[0,3800],[25,4200],[50,4700],[75,5000],[100,5000]],
+        note:"Частота выше — кромка чище." },
+      { id:"ss-2", material:"SS", thickness:2.0,
+        smallCircleSize:4.0, smallCircleSpeedPct:45, cornerSlowdownPct:35,
+        powerCurve:[[0,48],[25,62],[50,80],[75,92],[100,100]],
+        freqCurve:[[0,4200],[25,4500],[50,4800],[75,5000],[100,5000]],
+        note:"Малый круг <4 мм — 45% скорости." },
+      { id:"ss-3", material:"SS", thickness:3.0,
+        smallCircleSize:5.0, smallCircleSpeedPct:50, cornerSlowdownPct:40,
+        powerCurve:[[0,55],[25,70],[50,85],[75,95],[100,100]],
+        freqCurve:[[0,4500],[25,4700],[50,4900],[75,5000],[100,5000]],
+        note:"Углы 40% — против грата на нижней кромке." },
+      { id:"ss-4", material:"SS", thickness:4.0,
+        smallCircleSize:6.0, smallCircleSpeedPct:55, cornerSlowdownPct:40,
+        powerCurve:[[0,60],[25,75],[50,88],[75,96],[100,100]],
+        freqCurve:[[0,4600],[25,4800],[50,5000],[75,5000],[100,5000]],
+        note:"Стабильный рез на воздухе." },
+      { id:"ss-5", material:"SS", thickness:5.0,
+        smallCircleSize:7.0, smallCircleSpeedPct:60, cornerSlowdownPct:35,
+        powerCurve:[[0,65],[25,78],[50,90],[75,97],[100,100]],
+        freqCurve:[[0,4800],[25,5000],[50,5000],[75,5000],[100,5000]],
+        note:"При 10×10 мм — 60% скорости." },
+      { id:"ss-6", material:"SS", thickness:6.0,
+        smallCircleSize:8.0, smallCircleSpeedPct:65, cornerSlowdownPct:30,
+        powerCurve:[[0,70],[25,82],[50,92],[75,98],[100,100]],
+        freqCurve:[[0,4900],[25,5000],[50,5000],[75,5000],[100,5000]],
+        note:"Мощность <6 кВт на больших участках." },
+      { id:"ss-8", material:"SS", thickness:8.0,
+        smallCircleSize:10.0, smallCircleSpeedPct:70, cornerSlowdownPct:25,
+        powerCurve:[[0,78],[25,88],[50,95],[75,100],[100,100]],
+        freqCurve:[[0,5000],[25,5000],[50,5000],[75,5000],[100,5000]],
+        note:"8 мм нержавейка на воздухе — на границе режима." }
+    ];
+
+    const ERRORS = [
+      { id:"rc-1", sys:"Raycus", code:"Laser emission is not disabled", sev:"warn",
+        title:"Эмиссия не запрещена при запуске",
+        cause:"При старте резки эмиссия не была снята с запрета.",
+        action:"Нажать кнопку LASER на передней панели, выключить ключом, перезапустить цикл." },
+      { id:"rc-2", sys:"Raycus", code:"LaserWaterflow Alarm", sev:"critical",
+        title:"Авария по расходу воды",
+        cause:"Расход воды ниже нормы, забит фильтр, воздушная пробка.",
+        action:"Немедленно остановить резку. Проверить чиллер, фильтр на входе, продуть контур." },
+      { id:"rc-3", sys:"Raycus", code:"Temperature Alarm", sev:"critical",
+        title:"Авария по температуре",
+        cause:"Температура лазера/чиллера выше нормы, неисправен датчик или контур охлаждения.",
+        action:"Проверить питание +5 В на PIN17 DB25, надёжность подключения чиллера, очистить конденсатор." },
+      { id:"rc-4", sys:"Raycus", code:"Power failure / Module alarm", sev:"critical",
+        title:"Отказ модуля",
+        cause:"Отказ одного из лазерных модулей, просадка питания.",
+        action:"Остановить, записать код, обратиться в сервис Raycus. Не перезапускать под нагрузкой." },
+      { id:"rc-5", sys:"Raycus", code:"Optical output abnormal", sev:"warn",
+        title:"Аномальный оптический выход",
+        cause:"Загрязнение оптики, разъюстировка, деградация модуля.",
+        action:"Проверить защитное стекло и линзу, юстировку головы, мощность по измерителю." },
+      { id:"rc-6", sys:"Raycus", code:"Communication failure", sev:"warn",
+        title:"Сбой связи с ЧПУ",
+        cause:"Кабель, разъём DB25, настройки порта.",
+        action:"Переподключить кабель, проверить порт на CypCutE, перезапустить лазер." },
+      { id:"rc-7", sys:"Raycus", code:"Safety interlock open", sev:"critical",
+        title:"Открыт контур безопасности",
+        cause:"Открыта дверь, сработал датчик, аварийная кнопка.",
+        action:"Закрыть двери, отпустить E-stop, проверить цепь блокировок." },
+
+      { id:"hl-1", sys:"Hanli", code:"E01", sev:"warn",
+        title:"Неисправен датчик температуры",
+        cause:"Обрыв или замыкание датчика низкотемпературного контура.",
+        action:"Проверить провод и разъём датчика, заменить при необходимости." },
+      { id:"hl-2", sys:"Hanli", code:"E02", sev:"critical",
+        title:"Перегрев воды контура лазера",
+        cause:"Забит конденсатор, вентилятор не работает, недостаточный поток.",
+        action:"Очистить конденсатор от пыли, проверить вентиляторы, подачу воды." },
+      { id:"hl-3", sys:"Hanli", code:"E03", sev:"warn",
+        title:"Низкое давление хладагента",
+        cause:"Утечка фреона, засор капиллярной трубки.",
+        action:"Проверить на утечку, реле давления, при необходимости вызвать сервис." },
+      { id:"hl-4", sys:"Hanli", code:"E04", sev:"critical",
+        title:"Ошибка чередования фаз",
+        cause:"Неправильное подключение фаз питания.",
+        action:"Проверить фазы и напряжение, поменять две фазы местами." },
+      { id:"hl-5", sys:"Hanli", code:"E05", sev:"warn",
+        title:"Низкий уровень воды",
+        cause:"Утечка, испарение, засор фильтра.",
+        action:"Долить воду, найти утечку, почистить фильтр." },
+      { id:"hl-6", sys:"Hanli", code:"E06", sev:"critical",
+        title:"Перегрузка компрессора",
+        cause:"Высокая нагрузка, загрязнение теплообменника.",
+        action:"Очистить теплообменник, проверить вентилятор, дать остыть." },
+      { id:"hl-7", sys:"Hanli", code:"E07", sev:"warn",
+        title:"Высокое давление",
+        cause:"Забит конденсатор, не работает вентилятор.",
+        action:"Очистить конденсатор, проверить вентилятор." },
+      { id:"hl-8", sys:"Hanli", code:"E08", sev:"warn",
+        title:"Низкий расход воды",
+        cause:"Засор фильтра, воздушная пробка, износ насоса.",
+        action:"Почистить фильтр, продуть контур, проверить насос." },
+
+      { id:"cc-1", sys:"CypCut", code:"Axis N servo alarm", sev:"critical",
+        title:"Авария сервопривода оси",
+        cause:"Перегрузка, обрыв кабеля, ошибка энкодера.",
+        action:"Проверить сервопривод, кабель, энкодер. Сбросить ошибку." },
+      { id:"cc-2", sys:"CypCut", code:"Bus Scan failed", sev:"critical",
+        title:"Не найдены ведомые устройства",
+        cause:"Нет питания сервоприводов, обрыв EtherCAT, несовместимость.",
+        action:"Проверить питание сервоприводов, кабель EtherCAT, совместимость устройств." },
+      { id:"cc-3", sys:"CypCut", code:"寻边失败 / Edge detect", sev:"warn",
+        title:"Ошибка поиска кромки",
+        cause:"Детектор вне листа или сильный наклон листа.",
+        action:"Выровнять лист, проверить точку старта поиска кромки." },
+      { id:"cc-4", sys:"CypCut", code:"Soft limit exceeded", sev:"warn",
+        title:"Превышен программный предел",
+        cause:"Траектория выходит за рабочее поле.",
+        action:"Проверить координаты, выровнять лист, скорректировать УП." },
+      { id:"cc-5", sys:"CypCut", code:"G-code error", sev:"warn",
+        title:"Ошибка G-кода",
+        cause:"Ошибка в УП, неподдерживаемая команда.",
+        action:"Пересоздать УП в CypCut, проверить настройки постпроцессора." },
+      { id:"cc-6", sys:"CypCut", code:"Laser not ready", sev:"warn",
+        title:"Лазер не готов",
+        cause:"Нет разрешения на эмиссию, авария лазера.",
+        action:"Проверить состояние лазера, кнопку LASER, ошибки Raycus." },
+      { id:"cc-7", sys:"CypCut", code:"Gas pressure alarm", sev:"warn",
+        title:"Авария по давлению газа",
+        cause:"Низкое давление в баллоне или линии, неисправен датчик.",
+        action:"Проверить баллон, редуктор, датчик давления." },
+      { id:"cc-8", sys:"CypCut", code:"Height controller alarm", sev:"warn",
+        title:"Авария регулятора высоты",
+        cause:"Датчик ёмкости, загрязнение сопла, обрыв кабеля.",
+        action:"Очистить сопло, проверить кабель и датчик, откалибровать." },
+
+      { id:"rt-1", sys:"RayTools", code:"Protective window dirty", sev:"warn",
+        title:"Загрязнено защитное стекло",
+        cause:"Нагар, пыль, брызги расплава.",
+        action:"Заменить защитное стекло, проверить обдув и сопло." },
+      { id:"rt-2", sys:"RayTools", code:"Autofocus fault", sev:"warn",
+        title:"Ошибка автофокуса",
+        cause:"Заклинивание привода, обрыв, сбой калибровки.",
+        action:"Проверить привод, кабель, перекалибровать фокус в CypCutE." },
+      { id:"rt-3", sys:"RayTools", code:"Head overheat", sev:"critical",
+        title:"Перегрев головки",
+        cause:"Низкий расход воды, засор, не работает чиллер.",
+        action:"Проверить расход воды (мин 1,5 л/мин), фильтр, чиллер." },
+      { id:"rt-4", sys:"RayTools", code:"Gas pressure loss", sev:"warn",
+        title:"Потеря давления газа",
+        cause:"Утечка, неисправен редуктор, засор сопла.",
+        action:"Проверить соединения, редуктор, прочистить сопло." },
+      { id:"rt-5", sys:"RayTools", code:"Capacitance sensor fault", sev:"warn",
+        title:"Ошибка датчика ёмкости",
+        cause:"Загрязнение сопла, обрыв кабеля, сбой калибровки.",
+        action:"Очистить сопло, проверить кабель, откалибровать." },
+      { id:"rt-6", sys:"RayTools", code:"Communication lost", sev:"warn",
+        title:"Потеря связи с головкой",
+        cause:"Обрыв кабеля, разъём, сбой питания.",
+        action:"Проверить кабель и разъём, перезапустить головку." }
+    ];
+
+    const TODO = [
+      { id:"d1", period:"daily", text:"Проверить уровень воды в чиллере" },
+      { id:"d2", period:"daily", text:"Проверить температуру воды на чиллере" },
+      { id:"d3", period:"daily", text:"Осмотреть защитное стекло головки" },
+      { id:"d4", period:"daily", text:"Проверить сопло (износ, загрязнение)" },
+      { id:"d5", period:"daily", text:"Проверить давление газа на входе" },
+      { id:"d6", period:"daily", text:"Очистить режущую зону от шлака" },
+      { id:"d7", period:"daily", text:"Проверить расход воды головки (мин 1,5 л/мин)" },
+      { id:"w1", period:"weekly", text:"Почистить фильтр воды чиллера" },
+      { id:"w2", period:"weekly", text:"Проверить юстировку луча" },
+      { id:"w3", period:"weekly", text:"Очистить направляющие и смазать" },
+      { id:"w4", period:"weekly", text:"Проверить кабели и разъёмы" },
+      { id:"w5", period:"weekly", text:"Проверить работу вентиляторов чиллера" },
+      { id:"m1", period:"monthly", text:"Заменить фильтр чиллера" },
+      { id:"m2", period:"monthly", text:"Проверить состояние линзы (F200)" },
+      { id:"m3", period:"monthly", text:"Калибровка фокуса в CypCutE" },
+      { id:"m4", period:"monthly", text:"Проверить датчики и блокировки" },
+      { id:"m5", period:"monthly", text:"Очистить конденсатор чиллера" }
+    ];
+
+    const STORAGE = {
+      lens: "lh_v3_lens",
+      custom: "lh_v3_custom_presets", edits: "lh_v3_edited_presets",
+      deleted: "lh_v3_deleted_ids", todo: "lh_v3_todo_state", tab: "lh_v3_tab",
+      spMat: "lh_v3_sp_mat", spTh: "lh_v3_sp_th"
+    };
+
+    const state = {
+      lens: localStorage.getItem(STORAGE.lens) || "F200",
+      tab: localStorage.getItem(STORAGE.tab) || "presets",
+      material: "ALL", thickness: "ALL", query: "",
+      errorSys: "ALL", errorQuery: "",
+      spMat: localStorage.getItem(STORAGE.spMat) || "ALL",
+      spTh: localStorage.getItem(STORAGE.spTh) || "ALL",
+      custom: JSON.parse(localStorage.getItem(STORAGE.custom) || "[]"),
+      edits: JSON.parse(localStorage.getItem(STORAGE.edits) || "{}"),
+      deleted: JSON.parse(localStorage.getItem(STORAGE.deleted) || "[]"),
+      todo: JSON.parse(localStorage.getItem(STORAGE.todo) || "{}"),
+      editId: null
+    };
+
+    const $ = (s, el=document) => el.querySelector(s);
+    const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function allPresets() {
+      const base = DEFAULT_PRESETS
+        .filter(p => !state.deleted.includes(p.id))
+        .map(p => ({ ...p, ...(state.edits[p.id] || {}), isCustom: false }));
+      return [...base, ...state.custom.map(p => ({ ...p, isCustom: true }))];
+    }
+    function thicknessList() {
+      return [...new Set(allPresets().map(p => Number(p.thickness)))].sort((a,b) => a-b);
+    }
+    function focusFor(p) { return state.lens === "F150" ? p.focus150 : p.focus200; }
+    function saveCustom() {
+      localStorage.setItem(STORAGE.custom, JSON.stringify(state.custom));
+      localStorage.setItem(STORAGE.edits, JSON.stringify(state.edits));
+      localStorage.setItem(STORAGE.deleted, JSON.stringify(state.deleted));
+    }
+    function saveTodo() { localStorage.setItem(STORAGE.todo, JSON.stringify(state.todo)); }
+
+    // ---------- SVG-график ----------
+    function svgChart({ points, yMin, yMax, yStep, yFmt, color = "#f97316", title }) {
+      const W = 260, H = 130;
+      const pad = { l: 36, r: 10, t: 20, b: 22 };
+      const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
+      const xMax = 100;
+      const sx = x => pad.l + (x / xMax) * cw;
+      const sy = y => pad.t + ch - ((y - yMin) / (yMax - yMin)) * ch;
+
+      let gridY = "";
+      for (let v = yMin; v <= yMax + 0.001; v += yStep) {
+        const y = sy(v);
+        gridY += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="#30363d" stroke-width="0.5"/>`;
+        gridY += `<text x="${pad.l - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#8b949e">${yFmt(v)}</text>`;
+      }
+
+      let gridX = "";
+      [0, 25, 50, 75, 100].forEach(v => {
+        const x = sx(v);
+        gridX += `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${H - pad.b}" stroke="#30363d" stroke-width="0.5"/>`;
+        gridX += `<text x="${x.toFixed(1)}" y="${H - pad.b + 11}" text-anchor="middle" font-size="9" fill="#8b949e">${v}%</text>`;
+      });
+
+      const linePoints = points.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(" ");
+      const dots = points.map(([x, y]) => {
+        const cx = sx(x), cy = sy(y);
+        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3" fill="${color}"/>`;
+      }).join("");
+
+      return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+        ${gridY}${gridX}
+        <polyline points="${linePoints}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        ${dots}
+        <text x="${pad.l}" y="13" font-size="10" fill="#e6edf3" font-weight="600">${title}</text>
+      </svg>`;
+    }
+
+    // ---------- Режимы ----------
+    function renderPresetsView() {
+      const html = `
+        <div id="lensWarning" class="banner warn"></div>
+        <details class="machine-card" open>
+          <summary><span>Профиль станка</span><span>▾</span></summary>
+          <div class="machine-grid">
+            <div><b>Станок</b>SENFENG SF3015H (3000×1500)</div>
+            <div><b>Источник</b>Raycus 6 кВт</div>
+            <div><b>Головка</b>RayTools BM06K</div>
+            <div><b>PNEX / SN</b>BM06K0631U / 1069063</div>
+            <div><b>Чиллер</b>Hanli 6000 BCS 100</div>
+            <div><b>ЧПУ</b>CypCutE / FSCUT</div>
+          </div>
+          <div class="lens-row">
+            <div>
+              <div style="font-size:12px;color:var(--muted)">Активная линза</div>
+              <div style="font-size:15px;font-weight:700" id="lensValue">${state.lens}</div>
+            </div>
+            <div class="seg" id="lensSeg">
+              <button data-lens="F200" class="${state.lens==='F200'?'active':''}">F200</button>
+              <button data-lens="F150" class="${state.lens==='F150'?'active':''}">F150</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="machine-card" id="spCard">
+          <summary><span>Графики для малых деталей (≤ 10×10 мм)</span><span>▾</span></summary>
+          <div style="margin-top:10px">
+            <div class="chips" id="spMatChips"></div>
+            <div class="chips" id="spThChips" style="margin-top:8px"></div>
+            <div id="spContent"></div>
+          </div>
+        </details>
+
+        <div class="banner info">До 6 мм включительно мощность ограничена (&lt; 6 кВт / &lt; 100%), на 8 мм — допускается до 6 кВт.</div>
+        <div class="filters">
+          <div class="chips" id="materialChips"></div>
+          <div class="chips" id="thicknessChips"></div>
+          <div class="toolbar">
+            <input id="searchInput" type="search" placeholder="Поиск: толщина, материал..." value="${state.query}" />
+          </div>
+        </div>
+        <div class="fab-row">
+          <button class="primary" id="addBtn">+ Свой режим</button>
+          <button id="exportBtn">Экспорт JSON</button>
+        </div>
+        <div id="cards"></div>
+        <div class="footer-note">Режимы ориентировочные. Перед серией обязательно сделайте тестовый рез и проверьте кромку, грат и фокус под вашу линзу.</div>
+      `;
+      $("#view").innerHTML = html;
+
+      const warn = $("#lensWarning");
+      if (state.lens !== MACHINE.lensByPnex) {
+        warn.textContent = `Внимание: по шильдику PNEX ${MACHINE.pnex} штатно идёт линза F200. Сейчас выбрана ${state.lens}. Если физически стоит другая линза — переключите и откалибруйте фокус в CypCutE.`;
+        warn.style.display = "block";
+      } else warn.style.display = "none";
+
+      $$("#lensSeg button").forEach(b => b.addEventListener("click", () => {
+        state.lens = b.dataset.lens;
+        localStorage.setItem(STORAGE.lens, state.lens);
+        renderPresetsView();
+      }));
+
+      renderChips();
+      renderCards();
+      renderSmallParts();
+
+      $("#searchInput").addEventListener("input", e => {
+        state.query = e.target.value; renderCards();
+      });
+      $("#addBtn").addEventListener("click", () => openDialog(null));
+      $("#exportBtn").addEventListener("click", exportJSON);
+    }
+
+    function renderSmallParts() {
+      const mat = $("#spMatChips");
+      mat.innerHTML = [
+        { id: "ALL", label: "Все" },
+        { id: "MS", label: "Углеродистая (MS)" },
+        { id: "SS", label: "Нержавеющая (SS)" }
+      ].map(m => `<button class="chip ${state.spMat === m.id ? "active" : ""}" data-sp-mat="${m.id}">${m.label}</button>`).join("");
+      mat.onclick = e => {
+        const btn = e.target.closest("[data-sp-mat]"); if (!btn) return;
+        state.spMat = btn.dataset.spMat; state.spTh = "ALL";
+        localStorage.setItem(STORAGE.spMat, state.spMat);
+        localStorage.setItem(STORAGE.spTh, state.spTh);
+        renderSmallParts();
+      };
+
+      const items = SMALL_PARTS.filter(p => state.spMat === "ALL" || p.material === state.spMat);
+      const ths = [...new Set(items.map(p => Number(p.thickness)))].sort((a,b) => a-b);
+      const thChips = $("#spThChips");
+      thChips.innerHTML = [
+        `<button class="chip ${state.spTh === "ALL" ? "active" : ""}" data-sp-th="ALL">Все (${ths.length})</button>`,
+        ...ths.map(v => `<button class="chip ${String(state.spTh) === String(v) ? "active" : ""}" data-sp-th="${v}">${v} мм</button>`)
+      ].join("");
+      thChips.onclick = e => {
+        const btn = e.target.closest("[data-sp-th]"); if (!btn) return;
+        state.spTh = btn.dataset.spTh;
+        localStorage.setItem(STORAGE.spTh, state.spTh);
+        renderSmallParts();
+      };
+
+      let filtered = items;
+      if (state.spTh !== "ALL") filtered = filtered.filter(p => Number(p.thickness) === Number(state.spTh));
+
+      const content = $("#spContent");
+      if (!filtered.length) {
+        content.innerHTML = `<div class="empty">Нет данных.</div>`;
+        return;
+      }
+
+      content.innerHTML = filtered.map(p => {
+        const matLabel = p.material === "MS" ? "Углеродистая (MS)" : "Нержавеющая (SS)";
+        const powerChart = svgChart({
+          points: p.powerCurve,
+          yMin: 0, yMax: 100, yStep: 25,
+          yFmt: v => Math.round(v),
+          color: "#f97316",
+          title: "Скорость → Мощность, %"
+        });
+        const freqChart = svgChart({
+          points: p.freqCurve,
+          yMin: 3000, yMax: 6000, yStep: 1000,
+          yFmt: v => (v/1000).toFixed(0) + "к",
+          color: "#22c55e",
+          title: "Скорость → Частота, Гц"
+        });
+        return `
+          <div class="card">
+            <div class="card-head">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <span class="badge thick">${p.thickness} мм</span>
+                <span class="badge ${p.material === "MS" ? "ms" : "ss"}">${matLabel}</span>
+              </div>
+            </div>
+            <div class="sp-chart">${powerChart}</div>
+            <div class="sp-chart">${freqChart}</div>
+            <div class="sp-params">
+              <div><b>Малый круг:</b> размер &lt; ${p.smallCircleSize} мм → скорость ${p.smallCircleSpeedPct}%</div>
+              <div><b>Углы:</b> замедление ${p.cornerSlowdownPct}%</div>
+              <div style="margin-top:6px;color:var(--muted)">${p.note}</div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderChips() {
+      const mat = $("#materialChips");
+      mat.innerHTML = [
+        { id: "ALL", label: "Все" },
+        { id: "MS", label: "Углеродистая (MS)" },
+        { id: "SS", label: "Нержавеющая (SS)" }
+      ].map(m => `<button class="chip ${state.material === m.id ? "active" : ""}" data-mat="${m.id}">${m.label}</button>`).join("");
+
+      const th = $("#thicknessChips");
+      const list = thicknessList();
+      th.innerHTML = [
+        `<button class="chip ${state.thickness === "ALL" ? "active" : ""}" data-th="ALL">Все (${list.length})</button>`,
+        ...list.map(v => `<button class="chip ${String(state.thickness) === String(v) ? "active" : ""}" data-th="${v}">${v} мм</button>`)
+      ].join("");
+
+      mat.onclick = e => {
+        const btn = e.target.closest("[data-mat]"); if (!btn) return;
+        state.material = btn.dataset.mat; state.thickness = "ALL";
+        renderChips(); renderCards();
+      };
+      th.onclick = e => {
+        const btn = e.target.closest("[data-th]"); if (!btn) return;
+        state.thickness = btn.dataset.th;
+        renderChips(); renderCards();
+      };
+    }
+
+    function renderCards() {
+      const q = state.query.trim().toLowerCase();
+      let items = allPresets().filter(p => {
+        if (state.material !== "ALL" && p.material !== state.material) return false;
+        if (state.thickness !== "ALL" && Number(p.thickness) !== Number(state.thickness)) return false;
+        if (q) {
+          const hay = `${p.thickness} ${p.material} ${p.note || ""} ${p.powerKw}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a,b) => a.material.localeCompare(b.material) || a.thickness - b.thickness);
+
+      if (!items.length) { $("#cards").innerHTML = `<div class="empty">Ничего не найдено.</div>`; return; }
+
+      $("#cards").innerHTML = items.map(p => {
+        const pct = Math.round((p.powerKw / 6) * 100);
+        const matLabel = p.material === "MS" ? "Углеродистая (MS)" : "Нержавеющая (SS)";
+        return `
+        <article class="card">
+          <div class="card-head">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <span class="badge thick">${p.thickness} мм</span>
+              <span class="badge ${p.material === "MS" ? "ms" : "ss"}">${matLabel}</span>
+              <span class="badge air">Воздух</span>
+              <span class="badge power">${p.powerKw.toFixed(1)} кВт · ${pct}%</span>
+              ${p.isCustom ? `<span class="badge sys">мой</span>` : ""}
+            </div>
+            <button data-edit="${p.id}" style="padding:6px 9px;font-size:12px">✎</button>
+          </div>
+          <div class="metrics">
+            <div class="metric"><div class="k">Скорость</div><div class="v">${p.speedMin}–${p.speedMax} <small>м/мин</small></div></div>
+            <div class="metric"><div class="k">Давление</div><div class="v">${p.pressure} <small>бар</small></div></div>
+            <div class="metric"><div class="k">Фокус ${state.lens}</div><div class="v">${focusFor(p)} <small>мм</small></div></div>
+            <div class="metric"><div class="k">Сопло</div><div class="v">${p.nozzle} <small>мм</small></div></div>
+            <div class="metric"><div class="k">Высота</div><div class="v">${p.height} <small>мм</small></div></div>
+            <div class="metric"><div class="k">Мощность</div><div class="v">${p.powerKw.toFixed(1)} <small>кВт</small></div></div>
+          </div>
+          ${p.note ? `<div class="note">${p.note}</div>` : ""}
+          <div class="card-actions">
+            <button data-edit="${p.id}">Изменить</button>
+            <button class="danger" data-del="${p.id}">Удалить</button>
+          </div>
+        </article>`;
+      }).join("");
+
+      $$("[data-edit]").forEach(b => b.addEventListener("click", () => openDialog(b.dataset.edit)));
+      $$("[data-del]").forEach(b => b.addEventListener("click", () => {
+        if (!confirm("Удалить этот режим?")) return;
+        const id = b.dataset.del;
+        if (id.startsWith("custom-")) state.custom = state.custom.filter(x => x.id !== id);
+        else if (!state.deleted.includes(id)) state.deleted.push(id);
+        saveCustom(); renderCards();
+      }));
+    }
+
+    function openDialog(id = null) {
+      state.editId = id;
+      const form = $("#presetForm");
+      $("#dialogTitle").textContent = id ? "Редактировать режим" : "Новый режим";
+      form.reset();
+      if (id) {
+        const p = allPresets().find(x => x.id === id);
+        if (p) {
+          form.material.value = p.material; form.thickness.value = p.thickness;
+          form.powerKw.value = p.powerKw;
+          form.speedMin.value = p.speedMin; form.speedMax.value = p.speedMax;
+          form.pressure.value = p.pressure;
+          form.focus150.value = p.focus150; form.focus200.value = p.focus200;
+          form.nozzle.value = p.nozzle; form.height.value = p.height;
+          form.note.value = p.note || "";
+        }
+      }
+      $("#presetDialog").showModal();
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const fd = new FormData($("#presetForm"));
+      const data = {
+        material: fd.get("material"), thickness: Number(fd.get("thickness")),
+        gas: "air", powerKw: Math.min(6, Number(fd.get("powerKw"))),
+        speedMin: Number(fd.get("speedMin")), speedMax: Number(fd.get("speedMax")),
+        pressure: Number(fd.get("pressure")),
+        focus150: Number(fd.get("focus150")), focus200: Number(fd.get("focus200")),
+        nozzle: Number(fd.get("nozzle")), height: Number(fd.get("height")),
+        note: fd.get("note") || ""
+      };
+      if (state.editId) {
+        if (state.editId.startsWith("custom-")) {
+          const idx = state.custom.findIndex(x => x.id === state.editId);
+          if (idx >= 0) state.custom[idx] = { ...state.custom[idx], ...data };
+        } else state.edits[state.editId] = data;
+      } else state.custom.push({ id: "custom-" + Date.now(), ...data });
+      saveCustom(); $("#presetDialog").close(); renderCards();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify({ machine: MACHINE, presets: allPresets() }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "laserhelp-sf3015h-presets.json";
+      a.click(); URL.revokeObjectURL(a.href);
+    }
+
+    // ---------- Ошибки ----------
+    function renderErrorsView() {
+      $("#view").innerHTML = `
+        <div class="filters">
+          <div class="chips" id="sysChips"></div>
+          <div class="toolbar">
+            <input id="errorSearchInput" type="search" placeholder="Поиск по коду или описанию..." value="${state.errorQuery}" />
+          </div>
+        </div>
+        <div id="errorCards"></div>`;
+
+      const chips = $("#sysChips");
+      chips.innerHTML = [
+        { id: "ALL", label: "Все системы" },
+        { id: "Raycus", label: "Raycus" },
+        { id: "Hanli", label: "Hanli" },
+        { id: "CypCut", label: "CypCut" },
+        { id: "RayTools", label: "RayTools" }
+      ].map(s => `<button class="chip ${state.errorSys === s.id ? "active" : ""}" data-sys="${s.id}">${s.label}</button>`).join("");
+      chips.onclick = e => {
+        const btn = e.target.closest("[data-sys]"); if (!btn) return;
+        state.errorSys = btn.dataset.sys; renderErrorsView();
+      };
+
+      $("#errorSearchInput").addEventListener("input", e => {
+        state.errorQuery = e.target.value; renderErrorCards();
+      });
+
+      renderErrorCards();
+    }
+
+    function renderErrorCards() {
+      const q = state.errorQuery.trim().toLowerCase();
+      const items = ERRORS.filter(e => {
+        if (state.errorSys !== "ALL" && e.sys !== state.errorSys) return false;
+        if (q) {
+          const hay = `${e.code} ${e.title} ${e.cause} ${e.action}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (!items.length) { $("#errorCards").innerHTML = `<div class="empty">Ничего не найдено.</div>`; return; }
+      $("#errorCards").innerHTML = items.map(e => {
+        const sevLabel = e.sev === "critical" ? "критично" : e.sev === "warn" ? "предупреждение" : "инфо";
+        return `
+        <article class="card">
+          <div class="card-head">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <span class="badge sys">${e.sys}</span>
+              <span class="badge sev-${e.sev}">${sevLabel}</span>
+            </div>
+            <span style="font-size:12px;color:var(--muted);font-weight:700">${e.code}</span>
+          </div>
+          <div style="font-size:15px;font-weight:700;line-height:1.3">${e.title}</div>
+          <div class="error-cause"><b>Причина:</b> ${e.cause}</div>
+          <div class="error-action"><b>Что делать:</b> ${e.action}</div>
+        </article>`;
+      }).join("");
+    }
+
+    // ---------- ТО ----------
+    function renderTodoView() {
+      const today = todayKey();
+      const todayState = state.todo[today] || {};
+      const groups = [
+        { period: "daily", title: "Ежедневно" },
+        { period: "weekly", title: "Еженедельно" },
+        { period: "monthly", title: "Ежемесячно" }
+      ];
+      let html = `<div class="fab-row"><button id="todoResetBtn">Сбросить отметки за сегодня</button></div>`;
+      groups.forEach(g => {
+        const items = TODO.filter(x => x.period === g.period);
+        const done = items.filter(x => todayState[x.id]).length;
+        html += `<div class="todo-section">
+          <h3>${g.title} · Выполнено ${done} из ${items.length}</h3>
+          ${items.map(it => `
+            <div class="todo-item ${todayState[it.id] ? "done" : ""}">
+              <input type="checkbox" ${todayState[it.id] ? "checked" : ""} data-todo-cb="${it.id}" />
+              <div class="todo-text">${it.text}</div>
+            </div>`).join("")}
+        </div>`;
+      });
+      $("#view").innerHTML = html;
+
+      $$("[data-todo-cb]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const id = cb.dataset.todoCb;
+          const today = todayKey();
+          if (!state.todo[today]) state.todo[today] = {};
+          state.todo[today][id] = cb.checked;
+          saveTodo(); renderTodoView();
+        });
+      });
+      $("#todoResetBtn").addEventListener("click", () => {
+        if (!confirm("Сбросить все отметки ТО за сегодня?")) return;
+        state.todo[todayKey()] = {};
+        saveTodo(); renderTodoView();
+      });
+    }
+
+    // ---------- Роутер ----------
+    function renderView() {
+      if (state.tab === "presets") renderPresetsView();
+      else if (state.tab === "errors") renderErrorsView();
+      else if (state.tab === "todo") renderTodoView();
+      $$("nav.bottom button").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === state.tab);
+      });
+    }
+
+    $$("nav.bottom button").forEach(b => b.addEventListener("click", () => {
+      state.tab = b.dataset.tab;
+      localStorage.setItem(STORAGE.tab, state.tab);
+      renderView();
+    }));
+
+    $("#cancelDialog").addEventListener("click", () => $("#presetDialog").close());
+    $("#presetForm").addEventListener("submit", handleFormSubmit);
+
+    renderView();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
